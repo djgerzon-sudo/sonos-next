@@ -2,6 +2,7 @@ package com.partyrockers.appsonos.data
 
 import android.content.Context
 import android.provider.MediaStore
+import android.content.ContentUris
 import java.io.File
 
 /**
@@ -44,6 +45,8 @@ object MediaStoreScanner {
                 val durationMs = cursor.getLong(durationIdx)
                 if (durationMs <= 0) continue
                 val displayName = cursor.getString(displayIdx) ?: continue
+                val extension = displayName.substringAfterLast('.', "").lowercase()
+                if (extension !in setOf("mp3", "flac", "wav", "m4a")) continue
                 val dataPath = if (dataIdx >= 0) cursor.getString(dataIdx) else null
                 val relativePath = if (relativeIdx >= 0) cursor.getString(relativeIdx) ?: "" else ""
                 val fullPath = if (!dataPath.isNullOrBlank() && File(dataPath).exists()) {
@@ -51,9 +54,15 @@ object MediaStoreScanner {
                 } else {
                     "/storage/emulated/0/$relativePath$displayName"
                 }
+                val normalizedPath = (relativePath + displayName).lowercase().replace('\\', '/')
+                if (normalizedPath.contains("whatsapp") ||
+                    normalizedPath.contains("voice notes") ||
+                    normalizedPath.contains("whatsapp audio")
+                ) continue
                 val file = File(fullPath)
                 if (!file.exists()) continue
                 val folder = file.parent ?: "Música"
+                val contentUri = ContentUris.withAppendedId(collection, cursor.getLong(idIdx)).toString()
                 val dateAdded = cursor.getLong(dateAddedIdx)
                 val addedDaysAgo = if (dateAdded > 0) {
                     ((nowSeconds - dateAdded) / 86400).toInt().coerceAtLeast(0)
@@ -74,6 +83,7 @@ object MediaStoreScanner {
                         addedDaysAgo = addedDaysAgo,
                         folder = folder,
                         localPath = fullPath,
+                        contentUri = contentUri,
                     ),
                 )
             }
