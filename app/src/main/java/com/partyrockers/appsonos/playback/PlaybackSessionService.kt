@@ -34,7 +34,7 @@ class PlaybackSessionService : Service() {
             })
             isActive = true
         }
-        PlaybackSessionBridge.session = mediaSession
+        PlaybackSessionBridge.attach(mediaSession)
         startForeground(NOTIFICATION_ID, buildNotification("Sonos Next", "Listo para reproducir"))
     }
 
