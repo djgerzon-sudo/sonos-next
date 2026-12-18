@@ -1,10 +1,7 @@
-# Sonos The Party Rockers (ChatGPT) — compila APK debug en GitHub Actions.
-# Cada push a main, o al pulsar "Run workflow", compila y publica el instalador.
+# Compilación manual únicamente después de aprobar la vista previa.
 name: Build APK (debug)
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -13,28 +10,23 @@ jobs:
     steps:
       - name: Descargar el código
         uses: actions/checkout@v4
-
       - name: Instalar Java 17 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Configurar Gradle 8.7
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: "8.7"
-
       - name: Compilar APK debug
         run: gradle assembleDebug --no-daemon
-
-      - name: Preparar APK con nombre personalizado
-        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Sonos-The-Party-Rockers-ChatGPT.apk
-
-      - name: Subir la APK
+      - name: Preparar APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Sonos-Next-debug.apk
+      - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
-          name: Sonos-The-Party-Rockers-ChatGPT
-          path: app/build/outputs/apk/debug/Sonos-The-Party-Rockers-ChatGPT.apk
+          name: Sonos-Next-debug
+          path: app/build/outputs/apk/debug/Sonos-Next-debug.apk
           if-no-files-found: error
           retention-days: 30
