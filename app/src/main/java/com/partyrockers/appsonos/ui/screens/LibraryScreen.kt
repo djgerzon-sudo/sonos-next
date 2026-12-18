@@ -1,5 +1,6 @@
 package com.partyrockers.appsonos.ui.screens
 
+import android.app.Activity
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -116,7 +117,15 @@ fun LibraryScreen(viewModel: PlayerViewModel) {
                         )
                     }
                     items(viewModel.recentTracks, key = { it.id }) { track ->
-                        TrackRow(track = track, onClick = { viewModel.playTrack(track) })
+                        TrackRow(
+                            track = track,
+                            onClick = { viewModel.playTrack(track) },
+                            playlists = viewModel.playlists,
+                            onAddToPlaylist = { viewModel.addTrackToPlaylist(track.id, it) },
+                            onCreatePlaylist = { viewModel.createPlaylistWithTrack(it, track.id) },
+                            onHide = { viewModel.hideTrack(track) },
+                            onDelete = { (context as? Activity)?.let { activity -> viewModel.deleteTrack(track, activity) } },
+                        )
                     }
                 }
                 item {
@@ -136,7 +145,15 @@ fun LibraryScreen(viewModel: PlayerViewModel) {
                     }
                 } else {
                     items(viewModel.visibleTracks, key = { it.id }) { track ->
-                        TrackRow(track = track, onClick = { viewModel.playTrack(track) })
+                        TrackRow(
+                            track = track,
+                            onClick = { viewModel.playTrack(track) },
+                            playlists = viewModel.playlists,
+                            onAddToPlaylist = { viewModel.addTrackToPlaylist(track.id, it) },
+                            onCreatePlaylist = { viewModel.createPlaylistWithTrack(it, track.id) },
+                            onHide = { viewModel.hideTrack(track) },
+                            onDelete = { (context as? Activity)?.let { activity -> viewModel.deleteTrack(track, activity) } },
+                        )
                     }
                 }
             }
