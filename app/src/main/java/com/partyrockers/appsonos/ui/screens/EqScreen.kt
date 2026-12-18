@@ -91,7 +91,7 @@ fun EqScreen(viewModel: PlayerViewModel) {
             Slider(
                 value = viewModel.balance.toFloat(),
                 onValueChange = { viewModel.previewBalance(it.toInt()) },
-                onValueChangeFinished = { viewModel.setBalance(viewModel.balance) },
+                onValueChangeFinished = { viewModel.updateBalance(viewModel.balance) },
                 valueRange = -100f..100f,
                 modifier = Modifier.weight(1f),
             )
