@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import android.app.Activity
 import androidx.compose.ui.unit.dp
 import com.partyrockers.appsonos.data.Playlist
 import com.partyrockers.appsonos.ui.components.TrackRow
@@ -40,6 +42,7 @@ import com.partyrockers.appsonos.viewmodel.PlayerViewModel
  */
 @Composable
 fun PlaylistsScreen(viewModel: PlayerViewModel) {
+    val context = LocalContext.current
     var openPlaylist by remember { mutableStateOf<Playlist?>(null) }
     var showCreate by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
@@ -124,7 +127,7 @@ fun PlaylistsScreen(viewModel: PlayerViewModel) {
                 itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
                     TrackRow(
                         track = track,
-                        onClick = { viewModel.playTrack(track) },
+                        onClick = { viewModel.playPlaylist(playlist, track) },
                         trailing = {
                             IconButton(
                                 onClick = {
@@ -148,6 +151,11 @@ fun PlaylistsScreen(viewModel: PlayerViewModel) {
                                 Icon(Icons.Filled.Delete, contentDescription = "Quitar ${track.title}")
                             }
                         },
+                        playlists = viewModel.playlists,
+                        onAddToPlaylist = { viewModel.addTrackToPlaylist(track.id, it) },
+                        onCreatePlaylist = { viewModel.createPlaylistWithTrack(it, track.id) },
+                        onHide = { viewModel.hideTrack(track) },
+                        onDelete = { (context as? Activity)?.let { activity -> viewModel.deleteTrack(track, activity) } },
                     )
                 }
             }
