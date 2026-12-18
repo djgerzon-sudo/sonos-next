@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -46,6 +47,10 @@ fun PlaylistsScreen(viewModel: PlayerViewModel) {
     var openPlaylist by remember { mutableStateOf<Playlist?>(null) }
     var showCreate by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
+    var editingPlaylistId by remember { mutableStateOf<String?>(null) }
+    var editingName by remember { mutableStateOf("") }
+    var deletingPlaylist by remember { mutableStateOf<Playlist?>(null) }
+    var formError by remember { mutableStateOf("") }
 
     if (openPlaylist == null) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -90,7 +95,10 @@ fun PlaylistsScreen(viewModel: PlayerViewModel) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    IconButton(onClick = { viewModel.deletePlaylist(playlist.id) }) {
+                    IconButton(onClick = { editingPlaylistId = playlist.id; editingName = playlist.name; formError = "" }) {
+                        Icon(Icons.Filled.Edit, contentDescription = "Editar nombre de ${playlist.name}")
+                    }
+                    IconButton(onClick = { deletingPlaylist = playlist }) {
                         Icon(Icons.Filled.Delete, contentDescription = "Borrar playlist ${playlist.name}")
                     }
                 }
@@ -103,13 +111,17 @@ fun PlaylistsScreen(viewModel: PlayerViewModel) {
             TextButton(onClick = { openPlaylist = null }) {
                 Text("← Todas las playlists")
             }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(playlist.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                IconButton(onClick = { editingPlaylistId = playlist.id; editingName = playlist.name; formError = "" }) {
+                    Icon(Icons.Filled.Edit, contentDescription = "Editar nombre de playlist")
+                }
+            }
             Text(
-                text = playlist.name,
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            Text(
-                text = "${playlist.source} · ${tracks.size} rolas. Usa las flechas para cambiar el orden.",
+                text = "${tracks.size} rolas · La lista conserva este orden al reproducir. Mantén pulsada una rola para más acciones.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -130,6 +142,7 @@ fun PlaylistsScreen(viewModel: PlayerViewModel) {
                         onClick = { viewModel.playPlaylist(playlist, track) },
                         trailing = {
                             IconButton(
+                                enabled = index > 0,
                                 onClick = {
                                     viewModel.moveTrackInPlaylist(playlist.id, index, index - 1)
                                 },
@@ -137,6 +150,7 @@ fun PlaylistsScreen(viewModel: PlayerViewModel) {
                                 Icon(Icons.Filled.ArrowUpward, contentDescription = "Subir ${track.title}")
                             }
                             IconButton(
+                                enabled = index < tracks.lastIndex,
                                 onClick = {
                                     viewModel.moveTrackInPlaylist(playlist.id, index, index + 1)
                                 },
@@ -173,13 +187,18 @@ fun PlaylistsScreen(viewModel: PlayerViewModel) {
                     label = { Text("Nombre de la playlist") },
                     singleLine = true,
                 )
+                if (formError.isNotBlank()) Text(formError, color = MaterialTheme.colorScheme.error)
             },
             confirmButton = {
                 TextButton(
+                    enabled = newName.isNotBlank(),
                     onClick = {
-                        viewModel.createPlaylist(newName)
-                        newName = ""
-                        showCreate = false
+                        val created = viewModel.createPlaylist(newName)
+                        if (created) {
+                            newName = ""
+                            formError = ""
+                            showCreate = false
+                        } else formError = "Escribe un nombre válido y diferente al de tus otras playlists."
                     },
                 ) { Text("Crear") }
             },
