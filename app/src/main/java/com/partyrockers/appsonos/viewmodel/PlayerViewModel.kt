@@ -494,7 +494,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     /** Biblioteca y carpetas según las carpetas que el usuario dejó incluidas. */
     private fun applyFolderFilter() {
         allTracks = scannedTracks.filter { it.folder !in excludedFolders && it.id !in hiddenTrackIds }
-        folders = allTracks
+        folders = scannedTracks.filter { it.id !in hiddenTrackIds }
             .groupBy { it.folder }
             .map { (path, tracks) ->
                 MusicFolder(
@@ -517,7 +517,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             }
             scannedTracks = found
             applyFolderFilter()
+            queue = queue.filter { queued -> found.any { it.id == queued.id } }
+            if (currentTrack != null && found.none { it.id == currentTrack?.id }) currentTrack = null
             restoreQueue()
+            playlists = playlists.map { p -> p.copy(trackIds = p.trackIds.filter { id -> found.any { it.id == id } }) }
+            persistPlaylists()
+            persistQueue()
             scanState = if (found.isEmpty()) {
                 "No se encontró música en el almacenamiento"
             } else {
