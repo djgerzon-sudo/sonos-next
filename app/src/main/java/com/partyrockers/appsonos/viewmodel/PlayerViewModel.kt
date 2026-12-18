@@ -298,7 +298,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /** Interruptor "Sonido en el teléfono". La elección del usuario se guarda y manda. */
-    fun setPhoneSoundOn(on: Boolean) {
+    fun setPhoneSoundEnabled(on: Boolean) {
         phoneSoundManual = true
         phoneSoundOn = on
         prefs.edit()
@@ -326,7 +326,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /** Al soltar el slider: guarda el balance y lo manda a la bocina. */
-    fun setBalance(value: Int) {
+    fun updateBalance(value: Int) {
         balance = value.coerceIn(-100, 100)
         prefs.edit().putInt("balance", balance).apply()
         localPlayer.setBalance(balance)
