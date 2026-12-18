@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
@@ -28,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.partyrockers.appsonos.ui.screens.EqScreen
 import com.partyrockers.appsonos.ui.screens.FoldersScreen
 import com.partyrockers.appsonos.ui.screens.HomeScreen
 import com.partyrockers.appsonos.ui.screens.LibraryScreen
@@ -53,7 +51,6 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     BIBLIOTECA("Biblioteca", Icons.Filled.LibraryMusic),
     CARPETAS("Carpetas", Icons.Filled.Folder),
     PLAYLISTS("Playlists", Icons.Filled.QueueMusic),
-    EQ("EQ", Icons.Filled.Equalizer),
 }
 
 /**
@@ -106,7 +103,6 @@ fun AppSonosApp(playerViewModel: PlayerViewModel = viewModel()) {
                     Tab.BIBLIOTECA -> LibraryScreen(viewModel = playerViewModel)
                     Tab.CARPETAS -> FoldersScreen(viewModel = playerViewModel)
                     Tab.PLAYLISTS -> PlaylistsScreen(viewModel = playerViewModel)
-                    Tab.EQ -> EqScreen(viewModel = playerViewModel)
                 }
             }
         }
