@@ -564,6 +564,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         persistPlaylists()
     }
 
+    fun createPlaylistWithTrack(name: String, trackId: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        playlists = playlists + Playlist("p${System.currentTimeMillis()}", trimmed, "Sonos Next", listOf(trackId))
+        persistPlaylists()
+    }
+
     fun deletePlaylist(playlistId: String) {
         playlists = playlists.filterNot { it.id == playlistId }
         persistPlaylists()
