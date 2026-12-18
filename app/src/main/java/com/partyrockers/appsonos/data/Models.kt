@@ -21,6 +21,7 @@ data class Track(
     val addedDaysAgo: Int = 30,
     val folder: String = "Música",
     val localPath: String? = null,
+    val contentUri: String? = null,
 ) {
     val durationText: String
         get() {
