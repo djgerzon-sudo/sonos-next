@@ -10,6 +10,12 @@ Estas reglas se conservan entre versiones. Ninguna mejora visual puede reemplaza
 - Mientras Sonos reproduce, las teclas laterales controlan el volumen Sonos. Al pausar, detener o desconectar Sonos, Android recupera el control del volumen multimedia.
 - No reproducir simultáneamente en teléfono y Sonos salvo que el usuario active expresamente el sonido del teléfono.
 
+## Efectos que sí deben modificar el audio
+- El balance estéreo modifica las muestras PCM del reproductor local mediante un AudioProcessor de Media3.
+- Cuando la salida es Sonos, el balance se aplica mediante RenderingControl SetVolume por canales LF/RF; si el dispositivo rechaza esos canales, la app debe informar que no se aplicó y no fingir éxito.
+- El volumen maestro debe aplicarse a la salida activa; no mostrar porcentajes superiores al máximo real del destino.
+- EQ, compresor y reverberación no se mostrarán mientras el audio enviado directamente a Sonos no tenga una ruta DSP real.
+
 ## Cola y listas de reproducción
 - La cola debe mostrar las canciones reales, en orden, no solamente un contador.
 - Mostrar claramente la canción actual, la siguiente y las posteriores.
@@ -17,6 +23,9 @@ Estas reglas se conservan entre versiones. Ninguna mejora visual puede reemplaza
 - Al reproducir desde una playlist, cargar esa playlist completa en la cola y respetar su orden.
 - Anterior/siguiente recorren la cola cargada; no deben sustituirla por la biblioteca de forma accidental.
 - Las playlists creadas por el usuario y su orden deben persistir entre sesiones.
+- Se permite renombrar una playlist; los nombres deben ser únicos y no vacíos.
+- Eliminar una playlist nunca elimina los archivos de audio.
+- Las flechas de reordenamiento deben deshabilitarse cuando no existe movimiento posible.
 - Se permite crear una playlist desde el menú contextual de cualquier pista.
 
 ## Menú contextual de archivos
@@ -32,6 +41,7 @@ Estas reglas se conservan entre versiones. Ninguna mejora visual puede reemplaza
 - Excluir audios de WhatsApp y sus carpetas de medios/voice notes; no mostrar notas de voz ni formatos de mensajería no admitidos (incluidos OPUS, OGG, AMR y 3GP).
 - Mantener la exclusión de carpetas configurada por el usuario.
 - La búsqueda, orden y sección de recién agregados deben operar sobre archivos reales del almacenamiento.
+- No reducir ni alterar la lista de formatos establecida sin autorización expresa.
 
 ## Interfaz sin controles decorativos
 - Todo botón, tarjeta de acción, pestaña, interruptor o deslizador visible debe ejecutar una acción real y verificable.
