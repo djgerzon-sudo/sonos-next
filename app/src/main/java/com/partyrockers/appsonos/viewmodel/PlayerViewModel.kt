@@ -16,6 +16,8 @@ import com.partyrockers.appsonos.data.Playlist
 import com.partyrockers.appsonos.data.SonosSpeaker
 import com.partyrockers.appsonos.data.Track
 import com.partyrockers.appsonos.player.LocalPlayer
+import com.partyrockers.appsonos.playback.PlaybackSessionBridge
+import com.partyrockers.appsonos.playback.PlaybackSessionService
 import com.partyrockers.appsonos.sonos.LocalHttpServer
 import com.partyrockers.appsonos.sonos.SonosController
 import com.partyrockers.appsonos.sonos.SoapClient
@@ -30,7 +32,23 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     private val localPlayer = LocalPlayer(application)
     private val sonos = SonosController(application)
-    private val httpServer = LocalHttpServer()
+    private val httpServer = PlaybackSessionService.streamServer
+
+    init {
+        PlaybackSessionBridge.onPlayPause = { togglePlayPause() }
+        PlaybackSessionBridge.onNext = { nextTrack() }
+        PlaybackSessionBridge.onPrevious = { previousTrack() }
+        PlaybackSessionBridge.onVolume = { updateVolume(it) }
+    }
+
+    private fun publishPlaybackSession() {
+        PlaybackSessionBridge.publish(
+            currentTrack,
+            isPlaying,
+            sonosConnected && isPlaying,
+            effectiveVolume.coerceIn(0, 100),
+        )
+    }
 
     // --- Biblioteca y cola ---
     // Vacías al inicio: nada inventado. Se llenan solo con archivos reales.
@@ -168,8 +186,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // --- Reproducción ---
 
     fun playTrack(track: Track) {
+        PlaybackSessionBridge.start(getApplication())
         currentTrack = track
         isPlaying = true
+        publishPlaybackSession()
         // La cola es la biblioteca visible: así Siguiente/Anterior avanzan.
         if (queue.none { it.id == track.id }) {
             queue = visibleTracks
@@ -199,10 +219,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val track = currentTrack ?: return
         if (isPlaying) {
             isPlaying = false
+            publishPlaybackSession()
             if (phoneSoundOn) localPlayer.pause()
             viewModelScope.launch { sonos.pause() }
         } else {
             isPlaying = true
+            publishPlaybackSession()
             if (phoneSoundOn && track.localPath != null) {
                 applyLocalAudioSettings()
                 if (localPlayer.hasMedia) localPlayer.resume() else localPlayer.playLocalFile(track.localPath)
@@ -239,6 +261,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun updateVolume(value: Int) {
         volume = value.coerceIn(0, 100)
+        publishPlaybackSession()
         if (phoneSoundOn) localPlayer.setVolume(volume / 100f)
         // El volumen que se manda a Sonos es el efectivo, sin pasar de 100.
         val toSonos = effectiveVolume.coerceIn(0, 100)
@@ -341,6 +364,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         currentSpeaker = speaker
         sonos.selectSpeaker(speaker)
         sonosConnected = true
+        publishPlaybackSession()
         sonosStatus = "Conectada a ${speaker.name} (${speaker.ip})"
         // Con bocina, el teléfono deja de sonar por defecto (si el usuario
         // no tocó el interruptor): si no, la rola suena dos veces.
@@ -359,6 +383,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     currentSpeaker = found[0]
                     sonos.selectSpeaker(found[0])
                     sonosConnected = true
+                    publishPlaybackSession()
                     sonosStatus = "Conexión verificada: ${found.size} bocina(s) Sonos"
                     if (!phoneSoundManual) phoneSoundOn = false
                     if (!phoneSoundOn) localPlayer.stop()
@@ -368,6 +393,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     currentSpeaker = null
                     sonos.selectSpeaker(null)
                     sonosConnected = false
+                    publishPlaybackSession()
                     sonosStatus = "No se encontró una bocina Sonos accesible por SSDP y SOAP"
                     if (!phoneSoundManual) phoneSoundOn = true
                 }
@@ -376,6 +402,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 currentSpeaker = null
                 sonos.selectSpeaker(null)
                 sonosConnected = false
+                publishPlaybackSession()
                 sonosStatus = "Falló la búsqueda: ${error.message ?: "error de red"}"
                 if (!phoneSoundManual) phoneSoundOn = true
             }
@@ -526,7 +553,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     override fun onCleared() {
         localPlayer.release()
-        httpServer.stop()
+        // El servidor HTTP pertenece al servicio multimedia en primer plano.
+        // No detenerlo al destruir la pantalla: Sonos puede seguir leyendo el archivo.
         super.onCleared()
     }
 }
