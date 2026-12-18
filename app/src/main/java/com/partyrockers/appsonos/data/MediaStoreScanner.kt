@@ -69,6 +69,14 @@ object MediaStoreScanner {
                 } else {
                     30
                 }
+                val lrcFile = File(fullPath.substringBeforeLast('.', fullPath) + ".lrc")
+                val lyricsLines = if (lrcFile.isFile) {
+                    runCatching {
+                        lrcFile.readLines(Charsets.UTF_8)
+                            .map { line -> line.replace(Regex("""^\\s*\\[[0-9:.]+]\\s*"""), "").trim() }
+                            .filter { it.isNotBlank() && !it.startsWith("[ti:", true) && !it.startsWith("[ar:", true) && !it.startsWith("[al:", true) && !it.startsWith("[by:", true) }
+                    }.getOrDefault(emptyList())
+                } else emptyList()
                 found.add(
                     Track(
                         id = "media:${cursor.getLong(idIdx)}",
@@ -80,6 +88,8 @@ object MediaStoreScanner {
                             ?: "Desconocido",
                         durationSeconds = (durationMs / 1000).toInt(),
                         kbps = 0, // MediaStore no da el bitrate; 0 = aún sin medir.
+                        hasLyrics = lyricsLines.isNotEmpty(),
+                        lyricsLines = lyricsLines,
                         addedDaysAgo = addedDaysAgo,
                         folder = folder,
                         localPath = fullPath,
