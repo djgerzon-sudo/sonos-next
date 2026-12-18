@@ -39,12 +39,13 @@ fun TrackRow(
     trailing: @Composable (() -> Unit)? = null,
     playlists: List<Playlist> = emptyList(),
     onAddToPlaylist: (String) -> Unit = {},
-    onCreatePlaylist: (String) -> Unit = {},
+    onCreatePlaylist: (String) -> Boolean = { false },
     onHide: () -> Unit = {},
     onDelete: () -> Unit = {},
 ) {
     var dialog by remember { mutableStateOf("closed") }
     var playlistName by remember { mutableStateOf("") }
+    var actionError by remember { mutableStateOf("") }
 
     Row(
         modifier = Modifier.fillMaxWidth()
@@ -97,12 +98,16 @@ fun TrackRow(
             confirmButton = { TextButton(onClick = { dialog = "closed" }) { Text("Cerrar") } },
         )
         "create" -> AlertDialog(
-            onDismissRequest = { dialog = "closed" },
+            onDismissRequest = { dialog = "closed"; actionError = "" },
             title = { Text("Crear playlist") },
-            text = { OutlinedTextField(value = playlistName, onValueChange = { playlistName = it },
-                label = { Text("Nombre") }, singleLine = true) },
+            text = { Column {
+                OutlinedTextField(value = playlistName, onValueChange = { playlistName = it; actionError = "" },
+                    label = { Text("Nombre") }, singleLine = true)
+                if (actionError.isNotBlank()) Text(actionError, color = MaterialTheme.colorScheme.error)
+            } },
             confirmButton = { TextButton(enabled = playlistName.isNotBlank(), onClick = {
-                onCreatePlaylist(playlistName); dialog = "closed"
+                if (onCreatePlaylist(playlistName)) { dialog = "closed"; actionError = "" }
+                else actionError = "Ese nombre ya existe o está vacío."
             }) { Text("Crear y agregar") } },
             dismissButton = { TextButton(onClick = { dialog = "closed" }) { Text("Cancelar") } },
         )
