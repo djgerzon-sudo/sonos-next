@@ -1,6 +1,5 @@
 package com.partyrockers.appsonos.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,13 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Input
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +18,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.partyrockers.appsonos.viewmodel.PlayerViewModel
 
@@ -97,86 +88,7 @@ fun ProfileScreen(viewModel: PlayerViewModel, onClose: () -> Unit) {
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(text = "Ajustes del equipo", style = MaterialTheme.typography.titleMedium)
-        SettingRow(
-            icon = Icons.Filled.Wifi,
-            title = "WiFi",
-            subtitle = "Aún no disponible",
-            onClick = {},
-            showChevron = false,
-        )
-        SettingRow(
-            icon = Icons.Filled.Timer,
-            title = "Retraso de audio en grupo",
-            subtitle = "Aún no disponible",
-            onClick = {},
-            showChevron = false,
-        )
-        SettingRow(
-            icon = Icons.Filled.Input,
-            title = "Entrada de línea",
-            subtitle = "Aún no disponible",
-            onClick = {},
-            showChevron = false,
-        )
-        SettingRow(
-            icon = Icons.Filled.Lightbulb,
-            title = "LED de la bocina",
-            subtitle = "Aún no disponible",
-            onClick = {},
-            showChevron = false,
-        )
-        SettingRow(
-            icon = Icons.Filled.TouchApp,
-            title = "Botones táctiles",
-            subtitle = "Aún no disponible",
-            onClick = {},
-            showChevron = false,
-        )
-        SettingRow(
-            icon = Icons.Filled.SystemUpdate,
-            title = "Actualizaciones",
-            subtitle = "Aún no disponible",
-            onClick = {},
-            showChevron = false,
-        )
-        SettingRow(
-            icon = Icons.Filled.Alarm,
-            title = "Alarmas",
-            subtitle = "Aún no disponible",
-            onClick = {},
-            showChevron = false,
-        )
+
     }
 }
 
-@Composable
-private fun SettingRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    showChevron: Boolean = true,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = title)
-        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (showChevron) {
-            Icon(Icons.Filled.ChevronRight, contentDescription = "Abrir $title")
-        }
-    }
-}
