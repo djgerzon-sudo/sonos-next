@@ -129,6 +129,35 @@ fun HomeScreen(viewModel: PlayerViewModel) {
             }
         }
         Card(
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(18.dp),
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text("BALANCE ESTÉREO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("L", style = MaterialTheme.typography.labelMedium)
+                    Slider(
+                        value = viewModel.balance.toFloat(),
+                        onValueChange = { viewModel.previewBalance(it.toInt()) },
+                        onValueChangeFinished = { viewModel.updateBalance(viewModel.balance) },
+                        valueRange = -100f..100f,
+                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                    )
+                    Text("R", style = MaterialTheme.typography.labelMedium)
+                }
+                Text(
+                    when {
+                        viewModel.balance == 0 -> "Centro"
+                        viewModel.balance < 0 -> "Izquierda ${-viewModel.balance}%"
+                        else -> "Derecha ${viewModel.balance}%"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Card(
             modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 18.dp).clickable { showQueue = true },
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             shape = RoundedCornerShape(18.dp),
