@@ -21,6 +21,15 @@ object PlaybackSessionBridge {
     @Volatile var onVolume: ((Int) -> Unit)? = null
     @Volatile var session: MediaSessionCompat? = null
     @Volatile private var remoteVolumeProvider: VolumeProviderCompat? = null
+    @Volatile private var lastTrack: Track? = null
+    @Volatile private var lastPlaying: Boolean = false
+    @Volatile private var lastSonosActive: Boolean = false
+    @Volatile private var lastVolume: Int = 50
+
+    fun attach(mediaSession: MediaSessionCompat) {
+        session = mediaSession
+        publish(lastTrack, lastPlaying, lastSonosActive, lastVolume)
+    }
 
     fun start(context: Context) {
         ContextCompat.startForegroundService(
@@ -30,6 +39,10 @@ object PlaybackSessionBridge {
     }
 
     fun publish(track: Track?, playing: Boolean, sonosActive: Boolean, volume: Int) {
+        lastTrack = track
+        lastPlaying = playing
+        lastSonosActive = sonosActive
+        lastVolume = volume.coerceIn(0, 100)
         val mediaSession = session ?: return
         if (track == null) {
             mediaSession.setMetadata(null)
