@@ -113,7 +113,7 @@ fun HomeScreen(viewModel: PlayerViewModel) {
                         Text("Sonido en el teléfono", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         Text(if (viewModel.sonosConnected) "Desactívalo para evitar doble reproducción." else "Reproduce por el altavoz del móvil.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked = viewModel.phoneSoundOn, onCheckedChange = { viewModel.setPhoneSoundOn(it) })
+                    Switch(checked = viewModel.phoneSoundOn, onCheckedChange = { viewModel.setPhoneSoundEnabled(it) })
                 }
             }
         }
