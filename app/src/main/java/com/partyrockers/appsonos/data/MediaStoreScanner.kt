@@ -73,7 +73,7 @@ object MediaStoreScanner {
                 val lyricsLines = if (lrcFile.isFile) {
                     runCatching {
                         lrcFile.readLines(Charsets.UTF_8)
-                            .map { line -> line.replace(Regex("""^\\s*\\[[0-9:.]+]\\s*"""), "").trim() }
+                            .map { line -> line.replace(Regex("""^\s*\[[0-9:.]+]\s*"""), "").trim() }
                             .filter { it.isNotBlank() && !it.startsWith("[ti:", true) && !it.startsWith("[ar:", true) && !it.startsWith("[al:", true) && !it.startsWith("[by:", true) }
                     }.getOrDefault(emptyList())
                 } else emptyList()
