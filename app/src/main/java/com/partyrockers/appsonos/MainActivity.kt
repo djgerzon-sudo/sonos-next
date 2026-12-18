@@ -70,7 +70,7 @@ fun AppSonosApp(playerViewModel: PlayerViewModel = viewModel()) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("App Sonos") },
+                title = { Text("Sonos Next") },
                 actions = {
                     IconButton(onClick = { showProfile = true }) {
                         Icon(Icons.Filled.AccountCircle, contentDescription = "Perfil")
