@@ -164,6 +164,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // -100 (todo izquierda) .. 0 (centro) .. +100 (todo derecha). Guardado.
     var balance by mutableIntStateOf(prefs.getInt("balance", 0))
         private set
+    var balanceStatus by mutableStateOf("Balance listo para salida local.")
+        private set
 
     /** Rolas escaneadas (todas, antes de aplicar carpetas excluidas). */
     private var scannedTracks by mutableStateOf<List<Track>>(emptyList())
@@ -319,9 +321,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val toSonos = effectiveVolume.coerceIn(0, 100)
         viewModelScope.launch {
             sonos.setVolume(toSonos)
-            // Al cambiar el volumen maestro hay que reponer el balance,
-            // que vive en los canales LF/RF de la bocina.
-            if (balance != 0) sonos.setBalance(balance, toSonos)
+            // El balance se expresa como volumen independiente de los canales LF/RF.
+            if (balance != 0) {
+                val applied = sonos.setBalance(balance, toSonos)
+                balanceStatus = if (applied) "Balance aplicado en Sonos (LF/RF)." else "Sonos no confirmó el balance por canales; solo se aplica en el teléfono."
+            }
         }
     }
 
@@ -335,9 +339,19 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Manda el balance guardado a la bocina, si hay una conectada. */
     private fun applyBalanceToSonos() {
-        if (!sonosConnected) return
+        if (!sonosConnected) {
+            balanceStatus = "Balance aplicado solo al audio del teléfono."
+            return
+        }
         val toSonos = effectiveVolume.coerceIn(0, 100)
-        viewModelScope.launch { sonos.setBalance(balance, toSonos) }
+        viewModelScope.launch {
+            val applied = sonos.setBalance(balance, toSonos)
+            balanceStatus = when {
+                balance == 0 && applied -> "Balance centrado en Sonos."
+                applied -> "Balance aplicado en Sonos (LF/RF)."
+                else -> "Sonos no confirmó el balance por canales; solo se aplica en el teléfono."
+            }
+        }
     }
 
     /** Interruptor "Sonido en el teléfono". La elección del usuario se guarda y manda. */
