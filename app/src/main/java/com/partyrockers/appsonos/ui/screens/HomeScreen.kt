@@ -1,5 +1,7 @@
 package com.partyrockers.appsonos.ui.screens
 
+import android.app.Activity
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +29,8 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,17 +39,25 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.partyrockers.appsonos.viewmodel.PlayerViewModel
+import com.partyrockers.appsonos.ui.components.TrackRow
 
 @Composable
 fun HomeScreen(viewModel: PlayerViewModel) {
+    val context = LocalContext.current
+    var showQueue by remember { mutableStateOf(false) }
     val track = viewModel.currentTrack
     val speaker = viewModel.currentSpeaker
     Column(
@@ -117,9 +129,59 @@ fun HomeScreen(viewModel: PlayerViewModel) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(14.dp)) { Icon(Icons.Filled.QueueMusic, contentDescription = null, tint = MaterialTheme.colorScheme.primary); Text("COLA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text("${viewModel.queue.size} canciones", fontWeight = FontWeight.SemiBold) } }
-            Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(14.dp)) { Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary); Text("AUDIO", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text("Ecualizador", fontWeight = FontWeight.SemiBold) } }
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 18.dp).clickable { showQueue = true },
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(18.dp),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.QueueMusic, contentDescription = "Abrir cola de reproducción", tint = MaterialTheme.colorScheme.primary)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("COLA DE REPRODUCCIÓN", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text("${viewModel.queue.size} canciones · Toca para ver el orden y la siguiente rola", style = MaterialTheme.typography.bodyMedium)
+                }
+                Text("Ver", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            }
+        }
+        if (showQueue) {
+            AlertDialog(
+                onDismissRequest = { showQueue = false },
+                title = { Text("Cola de reproducción · ${viewModel.queue.size}") },
+                text = {
+                    Column(Modifier.fillMaxWidth()) {
+                        if (viewModel.queue.isEmpty()) {
+                            Text("La cola está vacía. Reproduce una canción o una playlist para cargarla.")
+                        } else {
+                            androidx.compose.foundation.lazy.LazyColumn(Modifier.height(360.dp)) {
+                                androidx.compose.foundation.lazy.itemsIndexed(viewModel.queue, key = { _, item -> item.id }) { index, queuedTrack ->
+                                    Column {
+                                        Text(
+                                            when {
+                                                queuedTrack.id == viewModel.currentTrack?.id -> "REPRODUCIENDO"
+                                                index == viewModel.queue.indexOfFirst { it.id == viewModel.currentTrack?.id } + 1 -> "SIGUIENTE"
+                                                else -> "${index + 1}."
+                                            },
+                                            color = MaterialTheme.colorScheme.primary,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+                                        )
+                                        TrackRow(
+                                            track = queuedTrack,
+                                            onClick = { viewModel.playTrack(queuedTrack); showQueue = false },
+                                            playlists = viewModel.playlists,
+                                            onAddToPlaylist = { viewModel.addTrackToPlaylist(queuedTrack.id, it) },
+                                            onCreatePlaylist = { viewModel.createPlaylistWithTrack(it, queuedTrack.id) },
+                                            onHide = { viewModel.hideTrack(queuedTrack) },
+                                            onDelete = { (context as? Activity)?.let { activity -> viewModel.deleteTrack(queuedTrack, activity) } },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showQueue = false }) { Text("Cerrar") } },
+            )
         }
     }
 }
