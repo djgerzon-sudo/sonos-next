@@ -294,11 +294,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun playPlaylist(playlist: Playlist, startTrack: Track) {
+    fun playPlaylist(playlist: Playlist, selectedTrack: Track) {
         val playlistTracks = tracksOf(playlist)
         if (playlistTracks.isEmpty()) return
         queue = playlistTracks
-        startTrack(startTrack)
+        startTrack(selectedTrack)
     }
 
     fun nextTrack() {
@@ -517,6 +517,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             }
             scannedTracks = found
             applyFolderFilter()
+            restoreQueue()
             scanState = if (found.isEmpty()) {
                 "No se encontró música en el almacenamiento"
             } else {
