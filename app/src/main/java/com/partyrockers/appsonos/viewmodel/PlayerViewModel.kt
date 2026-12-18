@@ -37,6 +37,7 @@ enum class SortOrder { TITLE, ARTIST, DURATION }
 
 class PlayerViewModel(application: Application) : AndroidViewModel(application) {
 
+    private val prefs = application.getSharedPreferences("app_sonos_prefs", Context.MODE_PRIVATE)
     private val localPlayer = LocalPlayer(application)
     private val sonos = SonosController(application)
     private val httpServer = PlaybackSessionService.streamServer
@@ -106,7 +107,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         private set
 
     // --- Escaneo de música real del teléfono ---
-    private val prefs = application.getSharedPreferences("app_sonos_prefs", Context.MODE_PRIVATE)
     private var hiddenTrackIds by mutableStateOf(prefs.getStringSet("hidden_track_ids", emptySet())?.toSet() ?: emptySet())
 
     private fun loadPlaylists(): List<Playlist> = runCatching {
@@ -241,12 +241,19 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // --- Reproducción ---
 
     fun playTrack(track: Track) {
+        queue = visibleTracks
+        startTrack(track)
+    }
+
+    fun playQueuedTrack(track: Track) {
+        startTrack(track)
+    }
+
+    private fun startTrack(track: Track) {
         PlaybackSessionBridge.start(getApplication())
         currentTrack = track
         isPlaying = true
         publishPlaybackSession()
-        // Al iniciar desde biblioteca, la lista visible se convierte en cola.
-        if (queue.none { it.id == track.id }) queue = visibleTracks
         persistQueue()
         // Solo suena en el teléfono si el interruptor está encendido.
         // Con Sonos conectado va apagado por defecto: si no, la rola suena
@@ -291,7 +298,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val playlistTracks = tracksOf(playlist)
         if (playlistTracks.isEmpty()) return
         queue = playlistTracks
-        playTrack(startTrack)
+        startTrack(startTrack)
     }
 
     fun nextTrack() {
@@ -487,7 +494,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     /** Biblioteca y carpetas según las carpetas que el usuario dejó incluidas. */
     private fun applyFolderFilter() {
         allTracks = scannedTracks.filter { it.folder !in excludedFolders && it.id !in hiddenTrackIds }
-        folders = scannedTracks
+        folders = allTracks
             .groupBy { it.folder }
             .map { (path, tracks) ->
                 MusicFolder(
