@@ -207,4 +207,50 @@ fun PlaylistsScreen(viewModel: PlayerViewModel) {
             },
         )
     }
+
+    if (editingPlaylistId != null) {
+        AlertDialog(
+            onDismissRequest = { editingPlaylistId = null; formError = "" },
+            title = { Text("Editar playlist") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = editingName,
+                        onValueChange = { editingName = it },
+                        label = { Text("Nombre") },
+                        singleLine = true,
+                    )
+                    if (formError.isNotBlank()) Text(formError, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = editingName.isNotBlank(), onClick = {
+                    if (viewModel.renamePlaylist(editingPlaylistId!!, editingName)) {
+                        editingPlaylistId = null
+                        formError = ""
+                    } else formError = "Ese nombre ya existe o está vacío."
+                }) { Text("Guardar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingPlaylistId = null; formError = "" }) { Text("Cancelar") }
+            },
+        )
+    }
+
+    deletingPlaylist?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deletingPlaylist = null },
+            title = { Text("Eliminar playlist") },
+            text = { Text("Se eliminará la lista «${target.name}», pero no se borrarán los archivos de música del teléfono.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deletePlaylist(target.id)
+                    if (openPlaylist?.id == target.id) openPlaylist = null
+                    deletingPlaylist = null
+                }) { Text("Eliminar lista") }
+            },
+            dismissButton = { TextButton(onClick = { deletingPlaylist = null }) { Text("Cancelar") } },
+        )
+    }
+
 }
