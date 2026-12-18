@@ -92,9 +92,27 @@ fun HomeScreen(viewModel: PlayerViewModel) {
                 Icon(Icons.Filled.MusicNote, contentDescription = "Arte del álbum", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(88.dp))
             }
             if (track != null && track.hasLyrics && track.lyricsLines.isNotEmpty()) {
-                Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).background(MaterialTheme.colorScheme.background.copy(alpha = .78f)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("LETRA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    track.lyricsLines.take(3).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center) }
+                Column(
+                    Modifier.fillMaxWidth().align(Alignment.BottomCenter)
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = .94f))
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text("LETRA", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Column(
+                        Modifier.fillMaxWidth().height(190.dp).verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        track.lyricsLines.forEach { line ->
+                            Text(
+                                line,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                            )
+                        }
+                    }
                 }
             } else {
                 Text(if (track == null) "TU MÚSICA, EN TU SISTEMA" else "LETRA NO DISPONIBLE", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
