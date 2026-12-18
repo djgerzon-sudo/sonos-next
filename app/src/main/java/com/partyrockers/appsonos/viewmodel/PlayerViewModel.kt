@@ -240,11 +240,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     // --- Reproducción ---
 
+    /** Reproducción desde biblioteca: sustituye la cola por el orden visible. */
     fun playTrack(track: Track) {
         queue = visibleTracks
         startTrack(track)
     }
 
+    /** Reproducción dentro de la cola: conserva exactamente su orden. */
     fun playQueuedTrack(track: Track) {
         startTrack(track)
     }
@@ -310,9 +312,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
         val index = queue.indexOf(current)
         val next = queue.getOrNull(index + 1) ?: queue.firstOrNull() ?: return
-        // playTrack ya manda la rola a Sonos; no se le manda Next aparte:
-        // la cola de la bocina solo tiene la rola que le servimos.
-        playTrack(next)
+        // No llamar playTrack(): reiniciaría la cola con toda la biblioteca.
+        startTrack(next)
     }
 
     fun previousTrack() {
@@ -324,7 +325,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
         val index = queue.indexOf(current)
         val prev = if (index > 0) queue[index - 1] else queue.lastOrNull() ?: return
-        playTrack(prev)
+        startTrack(prev)
     }
 
     fun updateVolume(value: Int) {
@@ -564,24 +565,34 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     // --- Playlists ---
 
-    fun createPlaylist(name: String) {
+    fun createPlaylist(name: String): Boolean {
         val trimmed = name.trim()
-        if (trimmed.isEmpty()) return
+        if (trimmed.isEmpty() || playlists.any { it.name.equals(trimmed, ignoreCase = true) }) return false
         val newPlaylist = Playlist(
             id = "p${System.currentTimeMillis()}",
             name = trimmed,
-            source = "App Sonos",
+            source = "Sonos Next",
             trackIds = emptyList(),
         )
         playlists = playlists + newPlaylist
         persistPlaylists()
+        return true
     }
 
-    fun createPlaylistWithTrack(name: String, trackId: String) {
+    fun renamePlaylist(playlistId: String, newName: String): Boolean {
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty() || playlists.any { it.id != playlistId && it.name.equals(trimmed, ignoreCase = true) }) return false
+        playlists = playlists.map { if (it.id == playlistId) it.copy(name = trimmed) else it }
+        persistPlaylists()
+        return true
+    }
+
+    fun createPlaylistWithTrack(name: String, trackId: String): Boolean {
         val trimmed = name.trim()
-        if (trimmed.isEmpty()) return
+        if (trimmed.isEmpty() || playlists.any { it.name.equals(trimmed, ignoreCase = true) }) return false
         playlists = playlists + Playlist("p${System.currentTimeMillis()}", trimmed, "Sonos Next", listOf(trackId))
         persistPlaylists()
+        return true
     }
 
     fun deletePlaylist(playlistId: String) {
