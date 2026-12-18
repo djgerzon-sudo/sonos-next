@@ -10,13 +10,11 @@ import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.partyrockers.appsonos.data.EqPreset
 import com.partyrockers.appsonos.data.MediaStoreScanner
 import com.partyrockers.appsonos.data.MusicFolder
 import com.partyrockers.appsonos.data.Playlist
@@ -87,12 +85,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // --- Volumen ---
     var volume by mutableIntStateOf(55) // 0..100
         private set
-    var volumeX2 by mutableStateOf(false)
-        private set
-
-    /** Volumen efectivo que sale a la bocina (0..200 con x2). */
+    /** Volumen efectivo de salida (0..100). */
     val effectiveVolume: Int
-        get() = (volume * if (volumeX2) 2 else 1).coerceIn(0, 200)
+        get() = volume.coerceIn(0, 100)
 
     // --- Bocinas ---
     // Vacías al inicio: solo aparecen las que encuentre de verdad
@@ -188,18 +183,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     var connectionTestResult by mutableStateOf("")
         private set
     var isTestingConnection by mutableStateOf(false)
-        private set
-
-    // --- EQ y efectos (apagados por defecto; compresor y reverb pesan más) ---
-    var eqGains by mutableStateOf<List<Float>>(List(12) { 0f })
-        private set
-    var eqPresetName by mutableStateOf("Plano")
-        private set
-    var compressorOn by mutableStateOf(false)
-        private set
-    var reverbOn by mutableStateOf(false)
-        private set
-    var reverbLevel by mutableFloatStateOf(0.3f)
         private set
 
     // --- Biblioteca: búsqueda y orden ---
@@ -342,15 +325,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun updateVolumeX2(on: Boolean) {
-        volumeX2 = on
-        val toSonos = effectiveVolume.coerceIn(0, 100)
-        viewModelScope.launch {
-            sonos.setVolume(toSonos)
-            if (balance != 0) sonos.setBalance(balance, toSonos)
-        }
-    }
-
     // --- Sonido en el teléfono y balance ---
 
     /** Volumen y balance actuales aplicados al reproductor local. */
@@ -400,31 +374,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         prefs.edit().putInt("balance", balance).apply()
         localPlayer.setBalance(balance)
         applyBalanceToSonos()
-    }
-
-    // --- EQ y efectos ---
-
-    fun applyEqPreset(preset: EqPreset) {
-        eqPresetName = preset.name
-        eqGains = preset.gainsDb
-    }
-
-    fun setEqBand(index: Int, gainDb: Float) {
-        if (index !in eqGains.indices) return
-        eqPresetName = "Personalizado"
-        eqGains = eqGains.toMutableList().also { it[index] = gainDb.coerceIn(-12f, 12f) }
-    }
-
-    fun setCompressor(on: Boolean) {
-        compressorOn = on
-    }
-
-    fun setReverb(on: Boolean) {
-        reverbOn = on
-    }
-
-    fun updateReverbLevel(level: Float) {
-        reverbLevel = level.coerceIn(0f, 1f)
     }
 
     // --- Bocinas Sonos ---
