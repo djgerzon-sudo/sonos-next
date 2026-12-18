@@ -441,6 +441,44 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /**
+     * Recupera la sesión de control: redescubre la bocina y verifica que
+     * responda. No es un reinicio eléctrico ni un reset de fábrica.
+     */
+    fun resetSpeakerConnection() {
+        val previous = currentSpeaker
+        if (isTestingConnection) return
+        isTestingConnection = true
+        connectionTestResult = "Restableciendo conexión con Sonos…"
+        sonosStatus = "Reiniciando la sesión de control…"
+        viewModelScope.launch {
+            val found = runCatching { sonos.discoverSpeakers(timeoutMs = 5_000) }.getOrDefault(emptyList())
+            val restored = found.firstOrNull { it.uuid.equals(previous?.uuid, ignoreCase = true) }
+                ?: found.firstOrNull { it.ip == previous?.ip }
+            speakers = found
+            if (restored != null) {
+                currentSpeaker = restored
+                sonos.selectSpeaker(restored)
+                sonosConnected = true
+                publishPlaybackSession()
+                sonosStatus = "Conexión restablecida con ${restored.name}."
+                connectionTestResult = "Sonos responde correctamente en ${restored.ip}."
+                applyBalanceToSonos()
+                if (!phoneSoundManual) phoneSoundOn = false
+                if (!phoneSoundOn) localPlayer.stop()
+            } else {
+                currentSpeaker = null
+                sonos.selectSpeaker(null)
+                sonosConnected = false
+                publishPlaybackSession()
+                sonosStatus = "No se pudo recuperar la bocina. Comprueba alimentación y Wi-Fi."
+                connectionTestResult = "No hay respuesta de la bocina. Este botón no puede liberar una protección eléctrica ni hacer un reset de fábrica."
+                if (!phoneSoundManual) phoneSoundOn = true
+            }
+            isTestingConnection = false
+        }
+    }
+
     // --- Escaneo de música y carpetas ---
 
     fun isFolderExcluded(path: String): Boolean = path in excludedFolders
