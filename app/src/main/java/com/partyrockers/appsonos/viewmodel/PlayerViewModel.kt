@@ -2,6 +2,13 @@ package com.partyrockers.appsonos.viewmodel
 
 import android.app.Application
 import android.content.Context
+import android.app.Activity
+import android.content.IntentSender
+import android.os.Build
+import android.provider.MediaStore
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,7 +61,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // Vacías al inicio: nada inventado. Se llenan solo con archivos reales.
     var allTracks by mutableStateOf<List<Track>>(emptyList())
         private set
-    var playlists by mutableStateOf<List<Playlist>>(emptyList())
+    var playlists by mutableStateOf(loadPlaylists())
         private set
     var folders by mutableStateOf<List<MusicFolder>>(emptyList())
         private set
@@ -66,6 +73,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     var isPlaying by mutableStateOf(false)
         private set
     var queue by mutableStateOf<List<Track>>(emptyList())
+        private set
+    var queueRestoreIds by mutableStateOf(
+        prefs.getString("queue_ids", null)?.let { raw ->
+            runCatching { JSONArray(raw).let { a -> List(a.length()) { i -> a.getString(i) } } }.getOrDefault(emptyList())
+        } ?: emptyList(),
+    )
+        private set
+    var libraryMessage by mutableStateOf("") 
         private set
 
     // --- Volumen ---
@@ -92,6 +107,46 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     // --- Escaneo de música real del teléfono ---
     private val prefs = application.getSharedPreferences("app_sonos_prefs", Context.MODE_PRIVATE)
+    private var hiddenTrackIds by mutableStateOf(prefs.getStringSet("hidden_track_ids", emptySet())?.toSet() ?: emptySet())
+
+    private fun loadPlaylists(): List<Playlist> = runCatching {
+        val raw = prefs.getString("playlists_json", "[]") ?: "[]"
+        val array = JSONArray(raw)
+        List(array.length()) { i ->
+            val item = array.getJSONObject(i)
+            val ids = item.getJSONArray("trackIds")
+            Playlist(item.getString("id"), item.getString("name"), item.optString("source", "Sonos Next"),
+                List(ids.length()) { j -> ids.getString(j) })
+        }
+    }.getOrDefault(emptyList())
+
+    private fun persistPlaylists() {
+        val array = JSONArray()
+        playlists.forEach { playlist ->
+            val ids = JSONArray()
+            playlist.trackIds.forEach(ids::put)
+            array.put(JSONObject().put("id", playlist.id).put("name", playlist.name)
+                .put("source", playlist.source).put("trackIds", ids))
+        }
+        prefs.edit().putString("playlists_json", array.toString()).apply()
+    }
+
+    private fun persistQueue() {
+        val ids = JSONArray()
+        queue.forEach { ids.put(it.id) }
+        prefs.edit().putString("queue_ids", ids.toString())
+            .putString("current_track_id", currentTrack?.id).apply()
+    }
+
+    private fun restoreQueue() {
+        if (queueRestoreIds.isNotEmpty()) {
+            queue = queueRestoreIds.mapNotNull { id -> allTracks.find { it.id == id } }
+            val currentId = prefs.getString("current_track_id", null)
+            currentTrack = queue.firstOrNull { it.id == currentId } ?: queue.firstOrNull()
+            queueRestoreIds = emptyList()
+        }
+        playlists = playlists.map { p -> p.copy(trackIds = p.trackIds.filter { id -> scannedTracks.any { it.id == id } }) }
+    }
 
     // --- Sonido en el teléfono ---
     // Si la rola también suena en el altavoz del teléfono.
@@ -190,10 +245,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         currentTrack = track
         isPlaying = true
         publishPlaybackSession()
-        // La cola es la biblioteca visible: así Siguiente/Anterior avanzan.
-        if (queue.none { it.id == track.id }) {
-            queue = visibleTracks
-        }
+        // Al iniciar desde biblioteca, la lista visible se convierte en cola.
+        if (queue.none { it.id == track.id }) queue = visibleTracks
+        persistQueue()
         // Solo suena en el teléfono si el interruptor está encendido.
         // Con Sonos conectado va apagado por defecto: si no, la rola suena
         // dos veces, en el teléfono al instante y en la bocina ~5 s después
@@ -231,6 +285,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             }
             viewModelScope.launch { sonos.play() }
         }
+    }
+
+    fun playPlaylist(playlist: Playlist, startTrack: Track) {
+        val playlistTracks = tracksOf(playlist)
+        if (playlistTracks.isEmpty()) return
+        queue = playlistTracks
+        playTrack(startTrack)
     }
 
     fun nextTrack() {
@@ -425,7 +486,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Biblioteca y carpetas según las carpetas que el usuario dejó incluidas. */
     private fun applyFolderFilter() {
-        allTracks = scannedTracks.filter { it.folder !in excludedFolders }
+        allTracks = scannedTracks.filter { it.folder !in excludedFolders && it.id !in hiddenTrackIds }
         folders = scannedTracks
             .groupBy { it.folder }
             .map { (path, tracks) ->
@@ -500,31 +561,30 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             trackIds = emptyList(),
         )
         playlists = playlists + newPlaylist
+        persistPlaylists()
     }
 
     fun deletePlaylist(playlistId: String) {
         playlists = playlists.filterNot { it.id == playlistId }
+        persistPlaylists()
     }
 
     fun addFolderToPlaylist(folderPath: String, playlistId: String) {
         val folderTracks = allTracks.filter { it.folder == folderPath }.map { it.id }
         playlists = playlists.map { playlist ->
             if (playlist.id == playlistId) {
-                playlist.copy(trackIds = playlist.trackIds + folderTracks)
-            } else {
-                playlist
-            }
+                playlist.copy(trackIds = (playlist.trackIds + folderTracks).distinct())
+            } else playlist
         }
+        persistPlaylists()
     }
 
     fun addTrackToPlaylist(trackId: String, playlistId: String) {
         playlists = playlists.map { playlist ->
-            if (playlist.id == playlistId && trackId !in playlist.trackIds) {
-                playlist.copy(trackIds = playlist.trackIds + trackId)
-            } else {
-                playlist
-            }
+            if (playlist.id == playlistId && trackId !in playlist.trackIds) playlist.copy(trackIds = playlist.trackIds + trackId)
+            else playlist
         }
+        persistPlaylists()
     }
 
     fun moveTrackInPlaylist(playlistId: String, fromIndex: Int, toIndex: Int) {
@@ -536,25 +596,57 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             ids.add(toIndex, moved)
             playlist.copy(trackIds = ids)
         }
+        persistPlaylists()
     }
 
     fun removeTrackFromPlaylist(playlistId: String, trackId: String) {
         playlists = playlists.map { playlist ->
             if (playlist.id == playlistId) {
                 playlist.copy(trackIds = playlist.trackIds.filterNot { it == trackId })
-            } else {
-                playlist
-            }
+            } else playlist
         }
+        persistPlaylists()
     }
 
     fun tracksOf(playlist: Playlist): List<Track> =
         playlist.trackIds.mapNotNull { id -> allTracks.find { it.id == id } }
 
+    fun hideTrack(track: Track) {
+        hiddenTrackIds = hiddenTrackIds + track.id
+        prefs.edit().putStringSet("hidden_track_ids", hiddenTrackIds).apply()
+        applyFolderFilter()
+        libraryMessage = "Oculta de la biblioteca. El archivo sigue en el teléfono."
+    }
+
+    fun deleteTrack(track: Track, activity: Activity) {
+        val uri = track.contentUri?.let(Uri::parse)
+        if (uri == null) {
+            libraryMessage = "No se pudo identificar el archivo para eliminarlo."
+            return
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val request = MediaStore.createDeleteRequest(getApplication<Application>().contentResolver, listOf(uri))
+                activity.startIntentSenderForResult(request.intentSender, 4202, null, 0, 0, 0)
+                libraryMessage = "Confirma la eliminación en Android."
+            } else {
+                val deleted = getApplication<Application>().contentResolver.delete(uri, null, null) > 0
+                libraryMessage = if (deleted) "Archivo eliminado." else "Android no permitió eliminar el archivo."
+                if (deleted) scanLibrary()
+            }
+        } catch (_: Exception) {
+            libraryMessage = "Android requiere autorización para eliminar este archivo. No se borró."
+        }
+    }
+
+    fun clearLibraryMessage() { libraryMessage = "" }
+
     override fun onCleared() {
         localPlayer.release()
         // El servidor HTTP pertenece al servicio multimedia en primer plano.
         // No detenerlo al destruir la pantalla: Sonos puede seguir leyendo el archivo.
+        persistQueue()
+        persistPlaylists()
         super.onCleared()
     }
 }
