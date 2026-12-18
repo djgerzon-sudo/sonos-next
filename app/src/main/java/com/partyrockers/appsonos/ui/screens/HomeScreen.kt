@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -167,7 +166,7 @@ fun HomeScreen(viewModel: PlayerViewModel) {
                                         )
                                         TrackRow(
                                             track = queuedTrack,
-                                            onClick = { viewModel.playTrack(queuedTrack); showQueue = false },
+                                            onClick = { viewModel.playQueuedTrack(queuedTrack); showQueue = false },
                                             playlists = viewModel.playlists,
                                             onAddToPlaylist = { viewModel.addTrackToPlaylist(queuedTrack.id, it) },
                                             onCreatePlaylist = { viewModel.createPlaylistWithTrack(it, queuedTrack.id) },
