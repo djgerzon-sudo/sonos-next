@@ -1,5 +1,6 @@
 package com.partyrockers.appsonos.ui.screens
 
+import android.app.Activity
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -152,7 +153,15 @@ fun FoldersScreen(viewModel: PlayerViewModel) {
             }
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(tracks, key = { it.id }) { track ->
-                    TrackRow(track = track, onClick = { viewModel.playTrack(track) })
+                    TrackRow(
+                            track = track,
+                            onClick = { viewModel.playTrack(track) },
+                            playlists = viewModel.playlists,
+                            onAddToPlaylist = { viewModel.addTrackToPlaylist(track.id, it) },
+                            onCreatePlaylist = { viewModel.createPlaylistWithTrack(it, track.id) },
+                            onHide = { viewModel.hideTrack(track) },
+                            onDelete = { (context as? Activity)?.let { activity -> viewModel.deleteTrack(track, activity) } },
+                        )
                 }
             }
         }
