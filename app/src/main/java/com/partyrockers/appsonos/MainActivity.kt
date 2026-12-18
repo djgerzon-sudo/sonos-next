@@ -1,6 +1,8 @@
 package com.partyrockers.appsonos
 
 import android.os.Bundle
+import android.content.Intent
+import androidx.lifecycle.ViewModelProvider
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
@@ -36,12 +38,23 @@ import com.partyrockers.appsonos.ui.theme.AppSonosTheme
 import com.partyrockers.appsonos.viewmodel.PlayerViewModel
 
 class MainActivity : ComponentActivity() {
+    private var playerViewModelForResults: PlayerViewModel? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
+            val player = viewModel<PlayerViewModel>()
+            playerViewModelForResults = player
             AppSonosTheme {
-                AppSonosApp()
+                AppSonosApp(player)
             }
+        }
+    }
+
+    @Deprecated("Deprecated in Android API; retained for MediaStore delete confirmation")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 4202 && resultCode == RESULT_OK) {
+            playerViewModelForResults?.scanLibrary()
         }
     }
 }
