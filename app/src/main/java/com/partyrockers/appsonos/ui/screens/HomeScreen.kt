@@ -205,7 +205,7 @@ fun HomeScreen(viewModel: PlayerViewModel) {
                             Text("La cola está vacía. Reproduce una canción o una playlist para cargarla.")
                         } else {
                             androidx.compose.foundation.lazy.LazyColumn(Modifier.height(360.dp)) {
-                                androidx.compose.foundation.lazy.itemsIndexed(viewModel.queue, key = { _, item -> item.id }) { index, queuedTrack ->
+                                itemsIndexed(viewModel.queue, key = { _, item -> item.id }) { index, queuedTrack ->
                                     Column {
                                         Text(
                                             when {
