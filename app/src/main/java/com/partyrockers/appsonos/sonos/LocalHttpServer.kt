@@ -87,7 +87,13 @@ class LocalHttpServer {
                 val reader = input.bufferedReader(Charsets.UTF_8)
                 val requestLine = reader.readLine() ?: return
                 // "GET /f0.mp3 HTTP/1.1"
-                val path = requestLine.split(" ").getOrNull(1)?.removePrefix("/") ?: return
+                val requestParts = requestLine.split(" ")
+                val method = requestParts.getOrNull(0) ?: return
+                val path = requestParts.getOrNull(1)?.removePrefix("/") ?: return
+                if (method != "GET" && method != "HEAD") {
+                    output.write("HTTP/1.1 405 Method Not Allowed\r\nAllow: GET, HEAD\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(Charsets.UTF_8))
+                    return
+                }
                 // Leer todas las cabeceras: Sonos pide Range para buscar
                 // y para buferizar el inicio sin bajar todo el archivo.
                 var rangeHeader: String? = null
@@ -105,7 +111,7 @@ class LocalHttpServer {
                         "HTTP/1.1 404 Not Found\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n"
                             .toByteArray(Charsets.UTF_8),
                     )
-                    output.write(body)
+                    if (method != "HEAD") output.write(body)
                     return
                 }
                 val contentType = when (file.extension.lowercase()) {
@@ -131,6 +137,7 @@ class LocalHttpServer {
                             "Content-Range: bytes ${range.start}-${range.end}/$fileLength\r\n" +
                             "Content-Length: $length\r\nConnection: close\r\n\r\n"
                         output.write(header.toByteArray(Charsets.UTF_8))
+                        if (method == "HEAD") return
                         FileInputStream(file).use { stream ->
                             var skipped = 0L
                             while (skipped < range.start) {
@@ -157,6 +164,7 @@ class LocalHttpServer {
                             "Accept-Ranges: bytes\r\nContent-Length: $fileLength\r\n" +
                             "Connection: close\r\n\r\n"
                         output.write(header.toByteArray(Charsets.UTF_8))
+                        if (method == "HEAD") return
                         BufferedInputStream(FileInputStream(file)).use { stream ->
                             stream.copyTo(output)
                         }
