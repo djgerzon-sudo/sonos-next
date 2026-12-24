@@ -3,7 +3,7 @@ name: Build APK (debug)
 
 on:
   push:
-    branches: [main]
+    branches: [main, final-audio-fixes]
   workflow_dispatch:
 
 concurrency:
@@ -26,13 +26,13 @@ jobs:
         with:
           gradle-version: "8.7"
       - name: Compilar APK debug
-        run: gradle assembleDebug --no-daemon
+        run: gradle testDebugUnitTest assembleDebug --no-daemon
       - name: Preparar APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Sonos-Next-debug.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Sonos-The-Party-Rockers-ChatGPT-debug.apk
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
-          name: Sonos-Next-debug
-          path: app/build/outputs/apk/debug/Sonos-Next-debug.apk
+          name: Sonos-The-Party-Rockers-ChatGPT-debug
+          path: app/build/outputs/apk/debug/Sonos-The-Party-Rockers-ChatGPT-debug.apk
           if-no-files-found: error
           retention-days: 30
